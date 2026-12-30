@@ -24,18 +24,17 @@ h2.s{font-size:20px;margin:0 0 12px}
 <body>
 
 <style>
-header{background:var(--card);border-bottom:1px solid var(--line)}
-header .w{padding-top:26px;padding-bottom:22px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between}
-h1{color:var(--vt);font-size:clamp(28px,4.2vw,46px);font-weight:800;letter-spacing:-.01em}
+header{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;box-shadow:0 4px 16px #0000000d}
+header .w{padding-top:14px;padding-bottom:14px}
+h1{color:var(--vt);font-size:clamp(22px,3vw,34px);font-weight:800;letter-spacing:-.01em}
 header p{margin:6px 0 0;color:var(--mut);max-width:70ch}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
 .pill{font-size:13px;padding:6px 12px;border-radius:99px;background:var(--soft);border:1px solid var(--line);color:var(--mut)}
 .pill b{color:var(--ink)}
 </style>
-<header><div class="w">
-  <div><h1>So sánh các giải pháp triển khai truyền dẫn</h1>
-  <p id="lead">Tự kéo cáp quang, thuê sợi BWT và viba: chi phí đầu tư, vận hành và năm hòa vốn.</p></div>
-  <div class="tabs"><span class="pill">Cáp tự triển khai</span><span class="pill">Thuê sợi BWT</span><span class="pill">Viba 500M/1G/2G</span></div>
+<header id="hdr"><div class="w">
+  <h1>So sánh các giải pháp triển khai truyền dẫn</h1>
+  <div class="kpis" id="kpis"></div>
 </div></header>
 
 <style>
@@ -57,7 +56,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .sub{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--mut);text-transform:none;margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
 #scopeNote{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--mut)}
 </style>
-<section class="w"><div class="kpis" id="kpis"></div></section>
 <section class="w top">
   <div class="lc">
   <div class="card">
@@ -101,15 +99,18 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .top{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)!important;align-items:start}
 @media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)!important}}
 .lc{display:grid;gap:18px}
-@media(min-width:901px){.rc{position:sticky;top:12px}}
+@media(min-width:901px){.rc{position:sticky;top:calc(var(--hh,140px) + 12px)}}
+html{scroll-padding-top:var(--hh,140px)}
 #list{max-height:320px!important}
 </style>
 
 <style>
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;padding:18px 0 0}
-.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.kpi b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:700;letter-spacing:-.01em}
-.kpi span{font-size:13px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:10px 0 0}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;line-height:1.3}
+.kpi b{display:block;font-size:clamp(18px,2vw,24px);font-weight:700;letter-spacing:-.01em}
+.kpi span{font-size:12px;color:var(--mut);display:block}
+@media(max-width:560px){header .w{padding-top:8px;padding-bottom:8px}.kpis{gap:5px;padding-top:6px}.kpi{padding:5px 7px}.kpi b{font-size:15px}.kpi span{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}h1{font-size:19px}}
 .kpi.v b{color:var(--green)}.kpi.r b{color:var(--red)}.kpi.b b{color:var(--blue)}.kpi.g b{color:var(--gold)}
 .kpi.hero{background:var(--vt);border-color:var(--vt);color:#fff}.kpi.hero b{color:#fff}.kpi.hero span{color:#ffe3e9}
 </style>
@@ -232,7 +233,7 @@ legend{font-weight:700;font-size:14px;padding:0 0 6px;color:var(--vt)}
   <ol>
     <li>Thuê cột tính theo tháng, nhân 12 ra năm (2 USD/cột/tháng là biến số).</li>
     <li>Giấy phép treo cáp 100 DOP/m áp chung cho mọi quận (đã bỏ giá riêng Comendador/El Llano); giấy phép trồng trụ mới 10.000 DOP/cột.</li>
-    <li>Tỉ lệ cột trồng mới 15% (ví dụ) chỉ áp cho “1 km chuẩn”; tuyến khảo sát dùng số cột thực tế.</li>
+    <li>Tỉ lệ cột trồng mới 10% (mặc định) chỉ áp cho “1 km chuẩn”; tuyến khảo sát dùng số cột thực tế.</li>
     <li>Chi phí vốn tính lãi đơn từ thời điểm bỏ vốn (năm 0): chi phí lũy kế năm n = CAPEX × (1 + tỉ suất × n) + OPEX × n. Bản trước (theo file) bỏ qua chi phí vốn của năm đầu.</li>
     <li>Hệ số hoàn vốn cho đối tác: giá đề xuất = giá hòa vốn ÷ hệ số. Đường thuê BWT dùng đúng giá MRC.</li>
     <li>Giá thuê không tăng sau khi hết hợp đồng; chi phí thay cột gỗ nằm trong VHKT.</li>
@@ -268,7 +269,7 @@ const allR=()=>[KM,...RT,...NET,...CU];
 const QF=[
  ['gpCap','GP treo cáp','DOP/m',100],
  ['gpCot','GP trồng trụ mới','DOP/cột',10000],
- ['tlTM','Tỉ lệ cột trồng mới','áp cho 1 km chuẩn và tuyến toàn mạng',0.15],
+ ['tlTM','Tỉ lệ cột trồng mới','áp cho 1 km chuẩn và tuyến toàn mạng',0.1],
  ['soi','Số sợi cần thuê','giá MRC là giá 4 sợi, tính theo tỉ lệ',4],
  ['thueCot','Thuê cột','USD/cột/tháng (× 12 ra năm)',2]];
 const PF=[['k','Hệ số hoàn vốn','0,85 → đối tác lãi 15%',1],['N','Số năm hoàn vốn','năm đề xuất',10]];
@@ -309,7 +310,7 @@ $('vbForm').innerHTML=`<table class="vbt"><thead><tr><th>Viba</th><th>Thiết b�
 const els=[...document.querySelectorAll('#quick input,#propForm input,#form input,#form select,#vbForm input,#vbForm select')];
 const setAll=o=>{for(const e of els){if(!(e.id in o))continue;if(e.type==='checkbox')e.checked=o[e.id];else e.value=o[e.id]}};
 const get=()=>{const P={};for(const e of els)P[e.id]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:(parseFloat(String(e.value).replace(',','.'))||0);return P};
-try{const s=JSON.parse(localStorage.getItem('tdtram.v2')||'null');if(s){setAll(s);if(s._route&&allR().some(r=>r.id===s._route))$('route').value=s._route}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('tdtram.v3')||'null');if(s){setAll(s);if(s._route&&allR().some(r=>r.id===s._route))$('route').value=s._route}}catch(e){}
 
 /* route list */
 const gpRate=(q,P)=>P.gpCap;
@@ -397,7 +398,6 @@ function model(P,R){
 function head(){
  const {P,C,O,x10,x5,N,be,prop,xp,rev,prof,L10,L5,km,R}=M,isKm=R.id==='km';
  const per=v=>isKm?'':` · ${fmt(v/km)}/km`;
- $('lead').textContent=x10==null?`${isKm?'1 km chuẩn':R.name}: trong 60 năm, thuê ${fmt(P.soi)} sợi HĐ 10 năm vẫn rẻ hơn tự triển khai.`:`${isKm?'1 km chuẩn':R.name}: tự triển khai rẻ hơn thuê ${fmt(P.soi)} sợi HĐ 10 năm từ năm ${fmt(x10,1)}.`;
  $('kpis').innerHTML=[
   ['hero',x10==null?'Không hòa vốn':'Năm '+fmt(x10,1),`tự triển khai rẻ hơn thuê HĐ 10 năm (${fmt(P.soi)} sợi)`],
   ['b',x5==null?'—':'Năm '+fmt(x5,1),'hòa vốn so với thuê HĐ 5 năm'],
@@ -549,13 +549,14 @@ function run(){
  $('yrsv').textContent=$('yrs').value;
  VBI.forEach(([k])=>{const e=$('pm'+k);if(e)e.textContent=`≈ ${fmt(P['vf'+k]/12,1)}/tháng`});
  head();tables();draw();draw2();
- try{localStorage.setItem('tdtram.v2',JSON.stringify({...P,_route:R.id}))}catch(e){}
+ try{localStorage.setItem('tdtram.v3',JSON.stringify({...P,_route:R.id}))}catch(e){}
 }
 for(const id of['quick','propForm','form','vbForm']){$(id).addEventListener('input',run);$(id).addEventListener('change',run)}
 $('yrs').addEventListener('input',run);
 $('pKS').addEventListener('click',()=>{setAll(KS);run()});
 $('pReset').addEventListener('click',()=>{setAll(D);run()});
 const ro=new ResizeObserver(draw);ro.observe(svg);
+const roH=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px'));roH.observe($('hdr'));
 const ro2=new ResizeObserver(()=>draw2());ro2.observe($('chart2'));
 for(const id of['lenN','lenX'])$(id).addEventListener('input',draw2);
 drawList();run();
