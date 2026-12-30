@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>So sánh các giải pháp truyền dẫn cho trạm</title>
-<meta name="claude:search" content="Ứng dụng so sánh giải pháp truyền dẫn cho trạm: tự kéo cáp quang treo, thuê sợi theo hợp đồng 5 hoặc 10 năm, và viba (đang chờ số liệu). Chọn 1 km chuẩn, một tuyến đã khảo sát hoặc tuyến tự nhập từ Excel, chỉnh phí giấy phép, tỉ lệ trồng cột mới, số sợi thuê, rồi xem CAPEX, OPEX, biểu đồ chi phí lũy kế và năm hòa vốn. Giống công cụ tính TCO và hòa vốn thuê hay đầu tư.">
+<title>So sánh các giải pháp triển khai truyền dẫn</title>
+<meta name="claude:search" content="Ứng dụng so sánh các giải pháp triển khai truyền dẫn: tự kéo cáp quang treo, thuê sợi theo hợp đồng 5 hoặc 10 năm, và viba (đang chờ số liệu). Chọn 1 km chuẩn, một tuyến đã khảo sát hoặc tuyến tự nhập từ Excel, chỉnh phí giấy phép, tỉ lệ trồng cột mới, số sợi thuê, rồi xem CAPEX, OPEX, biểu đồ chi phí lũy kế và năm hòa vốn. Giống công cụ tính TCO và hòa vốn thuê hay đầu tư.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -33,7 +33,7 @@ header p{margin:6px 0 0;color:var(--mut);max-width:70ch}
 .pill b{color:var(--ink)}
 </style>
 <header><div class="w">
-  <div><h1>So sánh các giải pháp truyền dẫn cho trạm</h1>
+  <div><h1>So sánh các giải pháp triển khai truyền dẫn</h1>
   <p id="lead">Tự kéo cáp quang, thuê sợi BWT và viba: chi phí đầu tư, vận hành và năm hòa vốn.</p></div>
   <div class="tabs"><span class="pill">Cáp tự triển khai</span><span class="pill">Thuê sợi BWT</span><span class="pill">Viba 500M/1G/2G</span></div>
 </div></header>
@@ -57,6 +57,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .sub{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--mut);text-transform:none;margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
 #scopeNote{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;color:var(--mut)}
 </style>
+<section class="w"><div class="kpis" id="kpis"></div></section>
 <section class="w top">
   <div class="lc">
   <div class="card">
@@ -125,7 +126,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .f{grid-template-columns:minmax(0,1fr) 104px!important}
 .f:has(select){grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)!important}
 </style>
-<section class="w"><div class="kpis" id="kpis"></div></section>
+
 
 <style>
 .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;padding:18px 0 0}
@@ -403,7 +404,6 @@ function head(){
   ['r',fmt(C),'CAPEX, USD'+per(C)],
   ['r',fmt(O),'OPEX, USD/năm'+per(O)],
   ['',fmt(12*L10*km),`thuê HĐ 10 năm, USD/năm (${fmt(L10,2)}/km/tháng)`],
-  ['g',fmt(prop,2),'giá đề xuất cho đối tác, USD/km/tháng'],
   isKm?['v',M.kmCut==null?'—':fmt(M.kmCut,1)+' km',`tuyến dài hơn mức này thì viba ${P.vbCap} rẻ hơn tự triển khai (sau ${N} năm)`]
       :['v',fmt(M.vbN),`viba ${P.vbCap} sau ${N} năm, USD (${M.hops} hop) · tự triển khai ${fmt(M.f.self(N))}`]
  ].map(([c,v,l])=>`<div class="kpi ${c}"><b class="n">${v}</b><span>${l}</span></div>`).join('');
