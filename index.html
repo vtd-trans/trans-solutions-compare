@@ -73,7 +73,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     <div id="scopeNote"></div>
   </div>
   <div class="card">
-    <h2 class="s">Đầu vào khác</h2>
+    <h2 class="s" data-tg="khac">Đầu vào khác</h2>
     <div class="presets"><button class="btn" id="pKS" type="button">Cơ cấu 1 km theo KS 6 tuyến</button><button class="btn" id="pReset" type="button">Khôi phục mặc định</button></div>
     <div id="form"></div>
     <h3 class="vbh">Viba</h3>
@@ -87,7 +87,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     <div class="legend" id="legend"></div>
     <div id="yrBox">
     <div style="position:relative"><svg id="chart" role="img" aria-label="Biểu đồ chi phí lũy kế theo năm"></svg><div id="tip"></div></div>
-    <div class="ctl"><label>Số năm <input type="range" id="yrs" min="5" max="40" value="25"> <b id="yrsv" class="n">25</b></label><span>Chấm tròn: điểm hòa vốn. Rê chuột để xem số từng năm.</span></div>
+    <div class="ctl"><label>Số năm <input type="range" id="yrs" min="5" max="40" value="20"> <b id="yrsv" class="n">20</b></label><span>Chấm tròn: điểm hòa vốn. Rê chuột để xem số từng năm.</span></div>
     </div>
     <div id="lenBox" hidden>
       <p id="lenMsg" style="margin:0 0 6px;font-size:14.5px"></p>
@@ -102,6 +102,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 @media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)!important}}
 .lc{display:grid;gap:18px}
 @media(min-width:901px){.rc{position:sticky;top:calc(var(--hh,140px) + 12px)}}
+@media(max-width:900px){.rc{order:-1}}
+.two13{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}@media(max-width:900px){.two13{grid-template-columns:minmax(0,1fr)}}
+.tgh{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.tgh h2.s{margin:0}.card:not(.collapsed)>.tgh{margin-bottom:12px}
+.tg{font:inherit;font-size:13px;font-weight:600;color:var(--vt);background:none;border:1px solid var(--line);border-radius:8px;min-height:34px;padding:0 12px;cursor:pointer;flex:none}
+.card.collapsed>*:not(.tgh){display:none!important}
 html{scroll-padding-top:var(--hh,140px)}
 #list{max-height:320px!important}
 </style>
@@ -169,17 +174,17 @@ html{scroll-padding-top:var(--hh,140px)}
 #prop b{display:block;font-size:22px;font-weight:700}#prop span{font-size:12.5px;color:var(--mut)}
 #prop .g b{color:var(--gold)}#prop .b b{color:var(--blue)}
 </style>
-<section class="w two" style="grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)">
+<section class="w two two13">
   <div class="card">
-    <h2 class="s">Giá đề xuất cho đối tác</h2>
+    <h2 class="s" data-tg="prop">Giá đề xuất cho đối tác</h2>
     <div id="propForm"></div>
     <div id="prop"></div>
     <p class="note">Đối tác bỏ vốn như phương án tự triển khai. Giá đề xuất = giá hòa vốn sau N năm ÷ hệ số; hệ số &lt; 1 thì đối tác lãi (1 − hệ số) doanh thu.</p>
   </div>
-  <div class="card"><h2 class="s" id="capT">Suất đầu tư (CAPEX)</h2><div class="scroll"><table id="capex"></table></div><p class="note" id="capexNote"></p></div>
+  <div class="card"><h2 class="s" id="capT" data-tg="capex">Suất đầu tư (CAPEX)</h2><div class="scroll"><table id="capex"></table></div><p class="note" id="capexNote"></p></div>
 </section>
 <section class="w capw">
-  <div class="card"><h2 class="s" id="ytT">Chi phí lũy kế theo năm</h2><div class="scroll" style="max-height:620px"><table id="yt"></table></div>
+  <div class="card"><h2 class="s" id="ytT" data-tg="yt">Chi phí lũy kế theo năm</h2><div class="scroll" style="max-height:620px"><table id="yt"></table></div>
   <p class="note">Ô nền hồng: năm hòa vốn (năm đầu tiên tự triển khai rẻ hơn phương án thuê tương ứng; “đối tác hoàn vốn” theo giá đề xuất). Chữ đỏ: rẻ nhất trong năm.</p></div>
 </section>
 
@@ -598,6 +603,12 @@ for(const id of['quick','propForm','form','vbForm']){$(id).addEventListener('inp
 $('yrs').addEventListener('input',run);
 $('pKS').addEventListener('click',()=>{setAll(KS);run()});
 $('pReset').addEventListener('click',()=>{setAll(D);run()});
+document.querySelectorAll('h2[data-tg]').forEach(h=>{const card=h.closest('.card'),k='tg.'+h.dataset.tg,w=document.createElement('div');w.className='tgh';h.before(w);w.append(h);
+ const b=document.createElement('button');b.type='button';b.className='tg';w.append(b);
+ let st=null;try{st=localStorage.getItem(k)}catch(e){}
+ const set=c=>{card.classList.toggle('collapsed',c);b.textContent=c?'Hiện':'Ẩn';b.setAttribute('aria-expanded',!c)};
+ set(st==null?matchMedia('(max-width:900px)').matches:st==='1');
+ w.addEventListener('click',()=>{const c=!card.classList.contains('collapsed');set(c);try{localStorage.setItem(k,c?'1':'0')}catch(e){}});});
 const ro=new ResizeObserver(draw);ro.observe(svg);
 const roH=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',$('hdr').offsetHeight+'px'));roH.observe($('hdr'));
 const ro2=new ResizeObserver(()=>draw2());ro2.observe($('chart2'));
