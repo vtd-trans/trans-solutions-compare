@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>So sánh giá thành 1 km cáp: tự triển khai và thuê</title>
+<meta name="claude:search" content="Ứng dụng tính giá thành 1 km cáp quang treo: tự triển khai (CAPEX, OPEX, chi phí vốn) so với thuê sợi theo hợp đồng 5 năm và 10 năm. Người dùng sửa tham số, đơn giá, số lượng/km và xem biểu đồ đường lũy kế chi phí qua các năm với điểm cắt hòa vốn. Giống một bảng tính hòa vốn thuê hay đầu tư.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mut:light-dark(#5b6270,#9aa1ae);--line:light-dark(#e3e5ea,#252a33);--soft:light-dark(#f5f6f8,#161a21);--red:light-dark(#c1121f,#ff5d6a);--blue:light-dark(#0b4f8a,#6fb0ee);--warn:light-dark(#fff4d6,#3a2f12);--gold:light-dark(#9a6a00,#e0b040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}
+.n{font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 8px}
+header .k{color:var(--mut);font-size:14px}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.05;margin:6px 0 10px;max-width:24ch}
+.lead{color:var(--mut);max-width:70ch;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border-top:2px solid var(--ink);margin-top:22px}
+.kpi{padding:14px 16px 14px 0;border-bottom:1px solid var(--line)}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:600}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi.r b{color:var(--red)}.kpi.b b{color:var(--blue)}.kpi.g b{color:var(--gold)}
+</style>
+<header class="w">
+  <div class="k">Cáp quang treo · USD/km · nguồn: sheet “Dau_vao”, file 08/12/2026</div>
+  <h1 id="title">Đang tính…</h1>
+  <p class="lead" id="lead"></p>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:34px;padding:22px 0 28px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2.s{font-size:24px;margin:0 0 6px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 18px;padding:8px 0 0}
+legend{font-weight:600;font-size:17px;padding:0 8px 0 0}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 128px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.f small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
+.f input,.f select{font:inherit;font-size:16px;width:100%;padding:7px 8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+.f input.chg{border-color:var(--red)}
+.f:has(select){grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}.f select{text-align:left}
+.f.chk{grid-template-columns:minmax(0,1fr) auto}
+.f.chk input{width:22px;height:22px;accent-color:var(--red)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{border-bottom:2px solid var(--ink);font-weight:600;vertical-align:bottom}
+tr.g td{font-weight:600;background:var(--soft)}
+tr.t td{font-weight:700;border-top:2px solid var(--ink)}
+.bar{height:10px;background:var(--line);margin-top:4px}.bar i{display:block;height:100%;background:var(--red)}
+td.lo{color:var(--red);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin:8px 0 0}
+</style>
+<section class="w grid">
+  <div>
+    <h2 class="s">Đầu vào</h2>
+    <div class="presets"><button id="pFile">Theo file (08/12)</button><button id="pKS">Cơ cấu theo KS 6 tuyến</button><button id="pReset">Khôi phục tất cả</button></div>
+    <div id="form"></div>
+  </div>
+  <div>
+    <h2 class="s">Suất đầu tư 1 km (CAPEX)</h2>
+    <div class="scroll"><table id="capex"></table></div>
+    <p class="note" id="capexNote"></p>
+  </div>
+</section>
+
+<style>
+.pp{border-top:4px solid var(--gold);padding:22px 0 6px}
+.pp .in{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:800px){.pp .in{grid-template-columns:minmax(0,1fr)}}
+.pp h2{font-size:24px;margin-bottom:4px}
+.pp p{margin:0 0 10px;color:var(--mut);font-size:14px}
+#prop{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:2px solid var(--ink)}
+</style>
+<section class="w pp"><div class="in">
+  <div><h2>Giá đề xuất cho đối tác</h2><p>Đối tác bỏ vốn như phương án tự triển khai; giá đề xuất phải đủ để họ hoàn vốn trong số năm đề xuất, cộng phần lãi theo hệ số.</p><div id="propForm"></div></div>
+  <div id="prop"></div>
+</div></section>
+
+<style>
+.chartbox{padding:18px 0 8px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:6px}
+.legend label{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:32px}
+.legend i{display:inline-block;width:26px;height:0;border-top:3px solid}
+#chart{width:100%;height:440px;display:block;touch-action:pan-y}
+#chart text{font:12px Literata,Georgia,serif;fill:var(--mut)}
+#tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--ink);padding:8px 10px;font-size:13px;display:none;z-index:2;min-width:220px}
+#tip div{display:flex;justify-content:space-between;gap:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:14px;color:var(--mut);margin-top:6px}
+.ctl input[type=range]{width:160px;accent-color:var(--red)}
+</style>
+<section class="w chartbox">
+  <div class="legend" id="legend"></div>
+  <div style="position:relative"><svg id="chart" role="img" aria-label="Biểu đồ chi phí lũy kế 1 km cáp theo năm"></svg><div id="tip"></div></div>
+  <div class="ctl"><label>Số năm hiển thị <input type="range" id="yrs" min="5" max="30" value="25"> <b id="yrsv" class="n">25</b></label><span>Chấm tròn = điểm cắt (hòa vốn); chấm nhỏ là điểm cắt khi chưa tính chi phí vốn. Đường vàng (thuê theo giá đề xuất) cắt đường đỏ tại năm đối tác hoàn vốn: đúng năm đề xuất khi hệ số = 1, sớm hơn khi hệ số < 1. Trục ngang: năm; trục đứng: USD/km lũy kế. Rê chuột / chạm vào biểu đồ để xem số từng năm.</span></div>
+</section>
+
+<style>
+.yts{padding:10px 0 30px}
+td.hv{background:var(--warn);font-weight:700;box-shadow:inset 3px 0 0 var(--gold)}
+td.hv small{display:block;font-weight:600;font-size:12px;color:var(--gold);white-space:nowrap}
+</style>
+<section class="w yts">
+  <h2 class="s">Chi phí lũy kế theo năm (USD/km)</h2>
+  <div class="scroll"><table id="yt"></table></div>
+  <p class="note">Ô nền vàng: năm hoàn vốn (năm đầu tiên tự triển khai rẻ hơn phương án thuê tương ứng; với đường giá đề xuất là năm đối tác hoàn vốn). Chữ đỏ: phương án rẻ nhất trong năm. “Tự triển khai” = CAPEX + OPEX × năm; bản “có chi phí vốn” cộng thêm (năm − 1) × CAPEX × tỉ suất.</p>
+</section>
+
+<style>
+.ask{background:var(--warn);margin:18px 0 0;padding:22px 0}
+.ask h2{font-size:24px;margin-bottom:8px}
+.ask ol{margin:0;padding-left:22px;max-width:92ch}
+.ask li{margin:6px 0}
+.ask b{color:var(--red)}
+</style>
+<section class="ask"><div class="w">
+  <h2>Giả định đã chốt (18/12)</h2>
+  <ol>
+    <li>Thuê cột tính theo tháng, nhân 12 ra năm (2 USD/cột/tháng là biến số).</li>
+    <li>Giấy phép kéo cáp lấy theo B9 = 200 DOP/m (biến số).</li>
+    <li>Tỉ lệ cột trồng mới 15% (ví dụ, biến số; nút “Cơ cấu theo KS 6 tuyến” cho 25%).</li>
+    <li>Chi phí vốn tính lãi đơn: (năm − 1) × CAPEX × tỉ suất.</li>
+    <li>Hệ số hoàn vốn cho đối tác: giá đề xuất = giá hòa vốn ÷ hệ số; hệ số &lt; 1 thì đối tác có lãi (1 − hệ số). Hai đường thuê BWT dùng đúng giá MRC, không nhân hệ số.</li>
+    <li>Giá thuê không tăng sau khi hết hợp đồng; chi phí thay cột gỗ nằm trong VHKT.</li>
+    <li>Giá MRC của BWT là giá cho 4 sợi; số sợi thuê khác 4 thì tính theo tỉ lệ (giá × số sợi ÷ 4). Chi phí tự triển khai không đổi theo số sợi (cả tuyến cáp 24FO/48FO).</li>
+  </ol>
+  <p class="note" style="margin-top:10px">Còn để mặc định như file: dự phòng 10% và ITBIS 16% chỉ tham chiếu (có ô tích để cộng vào CAPEX), măng xông/gông 0,3 cái/km.</p>
+</div></section>
+
+<script>
+{
+const F=[
+ ['Tham số chung',[
+  ['mode','Phương án tự triển khai','',['treo','Cáp treo (chi tiết bên phải)','ngam24','Ngầm 24FO (đơn giá trọn gói)','ngam48','Ngầm 48FO (đơn giá trọn gói)']],
+  ['fx','FX (DOP/USD)','',59.75],
+  ['soi','Số sợi cần thuê','giá MRC bên dưới là giá cho 4 sợi; tính theo tỉ lệ',4],
+  ['m5','MRC thuê BWT 5 năm (4 sợi)','USD/km/tháng',135],
+  ['m10','MRC thuê BWT 10 năm (4 sợi)','USD/km/tháng',114.37],
+  ['r','Tỉ suất lợi nhuận','chi phí vốn / năm',0.08],
+  ['dpOn','Cộng dự phòng vào CAPEX','',false],
+  ['dp','Dự phòng','',0.1],
+  ['vatOn','Cộng ITBIS vào CAPEX','',false],
+  ['vat','ITBIS','',0.16]]],
+ ['Giấy phép',[
+  ['gpCap','GP kéo cáp','DOP/m (B9)',200],
+  ['gpCot','GP trồng cột','DOP/cột trồng mới',15000]]],
+ ['Số lượng / km',[
+  ['cot','Số cột TB/km','',20],
+  ['tlTM','Tỉ lệ cột trồng mới','',0.15],
+  ['tl105','Tỉ lệ cột 10,5 m trong cột mới','file = 0 (toàn bộ 9 m)',0],
+  ['tl48','Tỉ lệ km cáp 48FO','file = 0 (toàn bộ 24FO)',0],
+  ['nMX','Số măng xông/km','',0.3],
+  ['nGong','Số gông C1/km','',0.3],
+  ['tTreo','Bộ treo / cột','',0.7]]],
+ ['Đơn giá (USD)',[
+  ['c24','Cáp ADSS 24FO','/km',846],['c48','Cáp ADSS 48FO','/km',1121.4],
+  ['k24','Kéo cáp 24FO','/km',867],['k48','Kéo cáp 48FO','/km',1248],
+  ['gMX','Măng xông','/cái',10],['gGong','Gông C1','/cái',17],
+  ['gTreo','Treo','/bộ',6],['gNeo','Néo','/bộ',7],['gDai','Đai inox D12 + khóa','/cái',2],
+  ['cot9','Mua cột gỗ 9 m','/cột',85],['cot105','Mua cột gỗ 10,5 m','/cột',110],
+  ['nc9','NC dựng cột 9 m (gồm móng)','/cột',227],['nc105','NC dựng cột 10,5 m (gồm móng)','/cột',256],
+  ['ngam24','Ngầm 24FO trọn gói','/km (1.607.022 DOP)',+(1607022/59.75).toFixed(2)],
+  ['ngam48','Ngầm 48FO trọn gói','/km (2.641.148 DOP)',+(2641147.6687957896/59.75).toFixed(2)]]],
+ ['OPEX / năm',[
+  ['thueCot','Thuê cột','USD/cột/tháng (× 12 khi tính năm)',2],
+  ['vhkt','Vận hành khai thác','USD/km/năm, đã gồm thay cột gỗ',120]]]
+];
+const PF=[['k','Hệ số hoàn vốn cho đối tác','< 1 thì đối tác có lãi = 1 − hệ số (0,85 → lãi 15%)',1],['N','Số năm đề xuất giá thuê','đối tác hoàn vốn trong số năm này',10]];
+F.push(['__p',PF]);
+const D={};F.forEach(([,a])=>a.forEach(x=>D[x[0]]=Array.isArray(x[3])?x[3][0]:x[3]));
+const KS={cot:20.15,tlTM:0.25,tl105:0.04,tl48:0.367};
+const $=i=>document.getElementById(i);
+const fmt=(v,d=0)=>(isFinite(v)?v:0).toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+const fld=([id,l,s,v])=>`<div class="f"><label for="${id}">${l}${s?`<small>${s}</small>`:''}</label><input id="${id}" type="number" step="any" inputmode="decimal" value="${v}"></div>`;
+$('propForm').innerHTML=PF.map(fld).join('');F.pop();
+$('form').innerHTML=F.map(([g,a])=>`<fieldset><legend>${g}</legend>${a.map(([id,l,s,v])=>{
+ if(Array.isArray(v))return`<div class="f"><label for="${id}">${l}</label><select id="${id}">${v.reduce((o,x,i)=>i%2?o:o+`<option value="${x}">${v[i+1]}</option>`,'')}</select></div>`;
+ if(typeof v==='boolean')return`<div class="f chk"><label for="${id}">${l}${s?`<small>${s}</small>`:''}</label><input type="checkbox" id="${id}"></div>`;
+ return`<div class="f"><label for="${id}">${l}${s?`<small>${s}</small>`:''}</label><input id="${id}" type="number" step="any" inputmode="decimal" value="${v}"></div>`}).join('')}</fieldset>`).join('');
+
+const els=[...document.querySelectorAll('#form input,#form select,#propForm input')];
+function setAll(o){for(const e of els){if(!(e.id in o))continue;if(e.type==='checkbox')e.checked=o[e.id];else e.value=o[e.id]}}
+function get(){const P={};for(const e of els)P[e.id]=e.type==='checkbox'?e.checked:e.tagName==='SELECT'?e.value:(parseFloat(String(e.value).replace(',','.'))||0);return P}
+try{const s=JSON.parse(localStorage.getItem('cap1km.v2')||'null');if(s)setAll(s)}catch(e){}
+
+const S=[
+ {id:'self0',name:'Tự triển khai (chưa tính chi phí vốn)',c:'var(--red)',dash:'6 5'},
+ {id:'self',name:'Tự triển khai (có chi phí vốn)',c:'var(--red)'},
+ {id:'l10',name:'Thuê 4 sợi – HĐ 10 năm',c:'var(--blue)'},
+ {id:'l5',name:'Thuê 4 sợi – HĐ 5 năm',c:'var(--blue)',dash:'2 4'},
+ {id:'lp',name:'Thuê theo giá đề xuất',c:'var(--gold)',dash:'8 4'}];
+const on={self0:true,self:true,l10:true,l5:true,lp:true};
+$('legend').innerHTML=S.map(s=>`<label><input type="checkbox" data-s="${s.id}" checked style="accent-color:${s.c};width:18px;height:18px"><i style="border-color:${s.c};border-top-style:${s.dash?(s.dash[0]==='2'?'dotted':'dashed'):'solid'}"></i><span data-n="${s.id}">${s.name}</span></label>`).join('');
+document.querySelectorAll('[data-s]').forEach(c=>c.addEventListener('change',()=>{on[c.dataset.s]=c.checked;draw()}));
+
+let M;
+function model(P){
+ const cot=P.cot,tm=cot*P.tlTM,thue=cot-tm,t105=tm*P.tl105,t9=tm-t105,treo=cot*P.tTreo,neo=treo/3,dai=treo+2*neo,f48=P.tl48,fx=P.fx||1;
+ let rows;
+ if(P.mode==='treo')rows=[
+  ['Chi phí giấy phép',[['GP kéo cáp',1000,P.gpCap/fx,'m'],['GP trồng cột',tm,P.gpCot/fx,'cột']]],
+  ['Chi phí vật tư',[['Cáp ADSS 24FO',1-f48,P.c24,'km'],['Cáp ADSS 48FO',f48,P.c48,'km'],['Cột gỗ 9 m',t9,P.cot9,'cột'],['Cột gỗ 10,5 m',t105,P.cot105,'cột'],['Măng xông',P.nMX,P.gMX,'cái'],['Gông C1',P.nGong,P.gGong,'cái'],['Treo',treo,P.gTreo,'bộ'],['Néo',neo,P.gNeo,'bộ'],['Đai inox',dai,P.gDai,'cái']]],
+  ['Chi phí nhân công',[['Kéo cáp 24FO',1-f48,P.k24,'km'],['Kéo cáp 48FO',f48,P.k48,'km'],['Dựng cột 9 m',t9,P.nc9,'cột'],['Dựng cột 10,5 m',t105,P.nc105,'cột']]]];
+ else rows=[['Ngầm trọn gói',[[P.mode==='ngam24'?'Ngầm cáp 24FO':'Ngầm cáp 48FO',1,P.mode==='ngam24'?P.ngam24:P.ngam48,'km']]]];
+ const base=rows.reduce((s,[,a])=>s+a.reduce((t,x)=>t+x[1]*x[2],0),0);
+ let C=base;const adds=[];
+ if(P.dpOn){adds.push(['Dự phòng '+fmt(P.dp*100)+'%',C*P.dp]);C*=1+P.dp}
+ if(P.vatOn){adds.push(['ITBIS '+fmt(P.vat*100)+'%',C*P.vat]);C*=1+P.vat}
+ const pole=P.mode==='treo'?thue*P.thueCot*12:0;
+ const O=pole+P.vhkt;
+ const capc=n=>Math.max(n-1,0)*C*P.r;
+ const f={self0:n=>C+O*n,self:n=>C+capc(n)+O*n,l10:n=>12*L10*n,l5:n=>12*L5*n,lp:n=>12*prop*n};
+ const cross=(a,b,Y=60)=>{let p=f[a](0)-f[b](0);for(let n=0.01;n<=Y;n+=0.01){const d=f[a](n)-f[b](n);if(p>0&&d<=0||p<0&&d>=0)return+(n-0.005).toFixed(3);p=d}return null};
+ const N=Math.max(1,Math.round(P.N)),q=Math.max(P.soi,0)/4,L10=P.m10*q,L5=P.m5*q;
+ const be=f.self(N)/(12*N),prop=be/(P.k||1);
+ return{L10,L5,q,P,rows,base,adds,C,O,pole,thue,f,N,be,prop,x10:cross('l10','self'),x5:cross('l5','self'),x10b:cross('l10','self0'),x5b:cross('l5','self0'),xp:cross('lp','self'),rev:12*prop*N,prof:12*prop*N-f.self(N)};
+}
+
+function head(){
+ const {P,C,O,x10,x5,N,be,prop,xp,rev,prof,L10,L5}=M;
+ const pct=(a,b)=>(a>=b?'+':'')+fmt((a/b-1)*100,1)+'%';
+ $('prop').innerHTML=[
+  ['',fmt(be,2),`giá hòa vốn ${N} năm (hệ số = 1), USD/km/tháng`],
+  ['g',fmt(prop,2),`giá đề xuất = ${fmt(be,2)} ÷ ${fmt(P.k,2)}, USD/km/tháng cho ${fmt(P.soi)} sợi (≈ ${fmt(P.soi?prop/P.soi:0,2)}/sợi)`],
+  ['g',xp==null?'—':'năm '+fmt(xp,1),'đối tác hoàn vốn (đường vàng cắt đường đỏ)'],
+  ['g',fmt(prof),`lãi đối tác sau ${N} năm, USD/km (${fmt(rev?prof/rev*100:0,1)}% doanh thu)`],
+  ['b',pct(prop,L10),`so với giá thuê HĐ 10 năm, ${fmt(P.soi)} sợi (${fmt(L10,2)})`],
+  ['b',pct(prop,L5),`so với giá thuê HĐ 5 năm, ${fmt(P.soi)} sợi (${fmt(L5,2)})`]
+ ].map(([c,v,l])=>`<div class="kpi ${c}"><b class="n">${v}</b><span>${l}</span></div>`).join('');
+ const yr=v=>v==null?'chưa cắt trong 60 năm':'năm '+fmt(v,1);
+ $('title').textContent=x10==null?'Trong 60 năm, thuê sợi HĐ 10 năm vẫn rẻ hơn tự triển khai':`Tự triển khai rẻ hơn thuê HĐ 10 năm từ ${yr(x10)}`;
+ $('lead').textContent=`Mỗi km tự triển khai tốn ${fmt(C)} USD đầu tư và ${fmt(O)} USD/năm vận hành; thuê ${fmt(P.soi)} sợi tốn ${fmt(12*L10)} USD/năm (HĐ 10 năm) hoặc ${fmt(12*L5)} USD/năm (HĐ 5 năm). Đã tính chi phí vốn ${fmt(P.r*100)}%/năm (lãi đơn). Giá đề xuất để đối tác hoàn vốn sau ${N} năm${P.k<1?` và lãi ${fmt((1-P.k)*100)}%`:''}: ${fmt(prop,2)} USD/km/tháng.`;
+ $('kpis').innerHTML=[
+  ['r',fmt(C),'CAPEX, USD/km'],
+  ['r',fmt(O),'OPEX, USD/km/năm'],
+  ['b',x10==null?'—':fmt(x10,1)+' năm','hòa vốn so với HĐ 10 năm'],
+  ['b',x5==null?'—':fmt(x5,1)+' năm','hòa vốn so với HĐ 5 năm'],
+  ['g',fmt(prop,2),`giá đề xuất cho đối tác, USD/km/tháng`]
+ ].map(([c,v,l])=>`<div class="kpi ${c}"><b class="n">${v}</b><span>${l}</span></div>`).join('');
+}
+
+function tables(){
+ const {rows,base,adds,C,O,pole,thue,P}=M;
+ let h='<thead><tr><th>Hạng mục</th><th>SL/km</th><th>Đơn giá</th><th>Thành tiền</th><th style="width:22%">Tỉ trọng</th></tr></thead><tbody>';
+ for(const [g,a] of rows){const s=a.reduce((t,x)=>t+x[1]*x[2],0);
+  h+=`<tr class="g"><td>${g}</td><td></td><td></td><td class="n">${fmt(s)}</td><td><span class="n">${fmt(s/base*100,1)}%</span><div class="bar"><i style="width:${(s/base*100).toFixed(1)}%"></i></div></td></tr>`;
+  h+=a.filter(x=>x[1]).map(([n,q,p,u])=>`<tr><td>${n}</td><td class="n">${fmt(q,2)} ${u}</td><td class="n">${fmt(p,2)}</td><td class="n">${fmt(q*p)}</td><td></td></tr>`).join('')}
+ h+=adds.map(([n,v])=>`<tr><td>${n}</td><td></td><td></td><td class="n">${fmt(v)}</td><td></td></tr>`).join('');
+ h+=`<tr class="t"><td>Tổng CAPEX</td><td></td><td></td><td class="n">${fmt(C)}</td><td></td></tr>`;
+ h+=`<tr class="g"><td>OPEX / năm</td><td></td><td></td><td class="n">${fmt(O)}</td><td></td></tr>`;
+ if(P.mode==='treo')h+=`<tr><td>Thuê cột</td><td class="n">${fmt(thue,1)} cột</td><td class="n">${fmt(P.thueCot*12,2)}/năm</td><td class="n">${fmt(pole)}</td><td></td></tr>`;
+ h+=`<tr><td>Vận hành khai thác</td><td class="n">1 km</td><td class="n">${fmt(P.vhkt)}</td><td class="n">${fmt(P.vhkt)}</td><td></td></tr></tbody>`;
+ $('capex').innerHTML=h;
+ $('capexNote').textContent=P.mode==='treo'?'Treo = 70% số cột; néo = 1/3 số treo; đai = treo + 2 × néo (theo file).':'Ngầm: CAPEX lấy đơn giá trọn gói, OPEX chỉ gồm vận hành khai thác (file chưa có OPEX riêng cho ngầm).';
+ const Y=+$('yrs').value,f=M.f;
+ let t='<thead><tr><th>Năm</th>'+S.map(s=>`<th>${s.name}</th>`).join('')+'</tr></thead><tbody>';
+ for(let n=1;n<=Y;n++){const v=S.map(s=>f[s.id](n)),mn=Math.min(v[1],v[2],v[3]);
+  const tg=[[],[]];
+  const chk=(x,col,lab)=>{if(x!=null&&Math.ceil(x)===n)tg[col].push(lab)};
+  chk(M.x10b,0,'Hòa vốn HĐ 10 năm');chk(M.x5b,0,'Hòa vốn HĐ 5 năm');
+  chk(M.x10,1,'Hòa vốn HĐ 10 năm');chk(M.x5,1,'Hòa vốn HĐ 5 năm');chk(M.xp,1,'Đối tác hoàn vốn');
+  t+=`<tr><td>${n}</td>${v.map((x,i)=>{const g=tg[i]||[];return`<td class="n${i>0&&x===mn?' lo':''}${g.length?' hv':''}">${fmt(x)}${g.map(z=>`<small>${z}</small>`).join('')}</td>`}).join('')}</tr>`}
+ $('yt').innerHTML=t+'</tbody>';
+}
+
+const svg=$('chart'),tip=$('tip');
+let geo=null;
+function draw(){
+ if(!M)return;
+ const W=svg.clientWidth,H=svg.clientHeight,Y=+$('yrs').value,f=M.f;
+ const ml=W<500?48:64,mr=16,mt=14,mb=34,iw=W-ml-mr,ih=H-mt-mb;
+ let mx=0;S.forEach(s=>{if(on[s.id])mx=Math.max(mx,f[s.id](Y))});
+ const step=Math.pow(10,Math.floor(Math.log10(mx||1)));let tk=[1,2,2.5,5,10].map(m=>m*step).find(s=>mx/s<=6)||step*10;
+ const top=Math.ceil(mx/tk)*tk||1;
+ const x=n=>ml+n/Y*iw,y=v=>mt+ih-v/top*ih;
+ let g='';
+ for(let v=0;v<=top+1e-9;v+=tk)g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${y(v)+4}" text-anchor="end">${fmt(v/1000,v%1000?1:0)}k</text>`;
+ const xs=Y>20?5:Y>10?2:1;
+ for(let n=0;n<=Y;n+=xs)g+=`<text x="${x(n)}" y="${H-12}" text-anchor="middle">${n}</text>`;
+ g+=`<line x1="${ml}" x2="${W-mr}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)"/>`;
+ for(const s of S){if(!on[s.id])continue;let d='';for(let n=0;n<=Y;n+=Y/200)d+=(d?'L':'M')+x(n).toFixed(1)+','+y(f[s.id](n)).toFixed(1);
+  g+=`<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.dash?2:3}" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`}
+ const pts=[];
+ const add=(v,a,b,lab)=>{if(v!=null&&v<=Y&&on[a]&&on[b])pts.push([v,f[a](v),lab])};
+ add(M.x10,'self','l10',1);add(M.x5,'self','l5',2);add(M.xp,'self','lp',3);add(M.x10b,'self0','l10');add(M.x5b,'self0','l5');
+ pts.forEach(([n,v,lab])=>{const px=x(n),py=y(v);
+  g+=`<circle cx="${px}" cy="${py}" r="${lab?5.5:4}" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"><title>Năm ${fmt(n,1)}</title></circle>`;
+  if(lab){const ty=lab===1?py-26:lab===2?py-48:py-34;g+=`<line x1="${px}" x2="${px}" y1="${py-6}" y2="${ty+4}" stroke="var(--ink)"/><text x="${px}" y="${ty}" text-anchor="${lab===3?'end':'middle'}" style="fill:var(--ink);font-weight:600;font-size:13px;paint-order:stroke;stroke:var(--bg);stroke-width:4px">${lab===1?'HĐ 10 năm':lab===2?'HĐ 5 năm':'Đối tác hoàn vốn'}: năm ${fmt(n,1)}</text>`}});
+ g+=`<line id="hl" y1="${mt}" y2="${mt+ih}" stroke="var(--mut)" stroke-dasharray="3 3" style="display:none"/>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=g;geo={x,ml,iw,Y};
+}
+function hover(ev){
+ if(!geo)return;const r=svg.getBoundingClientRect(),px=ev.clientX-r.left;
+ let n=Math.round((px-geo.ml)/geo.iw*geo.Y);if(n<0||n>geo.Y){tip.style.display='none';return}
+ const hl=$('hl');hl.setAttribute('x1',geo.x(n));hl.setAttribute('x2',geo.x(n));hl.style.display='';
+ tip.innerHTML=`<b>Năm ${n}</b>`+S.filter(s=>on[s.id]).map(s=>`<div><span style="color:${s.c}">${esc(s.name)}</span><b class="n">${fmt(M.f[s.id](n))}</b></div>`).join('');
+ tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(px+14,0),r.width-tw)+'px';tip.style.top='10px';
+ if(px+14+tw>r.width)tip.style.left=Math.max(px-tw-14,0)+'px';
+}
+svg.addEventListener('pointermove',hover);svg.addEventListener('pointerdown',hover);
+svg.addEventListener('pointerleave',()=>{tip.style.display='none';const h=$('hl');if(h)h.style.display='none'});
+
+function run(){
+ const P=get();M=model(P);
+ S[2].name=`Thuê ${fmt(P.soi)} sợi – HĐ 10 năm`;S[3].name=`Thuê ${fmt(P.soi)} sợi – HĐ 5 năm`;
+ document.querySelectorAll('[data-n]').forEach(e=>{e.textContent=S.find(s=>s.id===e.dataset.n).name});
+ els.forEach(e=>{if(e.type==='number')e.classList.toggle('chg',Math.abs((parseFloat(e.value)||0)-D[e.id])>1e-9)});
+ $('yrsv').textContent=$('yrs').value;
+ head();tables();draw();
+ try{localStorage.setItem('cap1km.v2',JSON.stringify(P))}catch(e){}
+}
+$('form').addEventListener('input',run);$('propForm').addEventListener('input',run);$('form').addEventListener('change',run);$('yrs').addEventListener('input',run);
+$('pFile').addEventListener('click',()=>{setAll({cot:20,tlTM:.15,tl105:0,tl48:0});run()});
+$('pKS').addEventListener('click',()=>{setAll(KS);run()});
+$('pReset').addEventListener('click',()=>{setAll(D);run()});
+const ro=new ResizeObserver(draw);ro.observe(svg);
+run();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
