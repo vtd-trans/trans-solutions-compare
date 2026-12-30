@@ -185,7 +185,7 @@ html{scroll-padding-top:var(--hh,140px)}
 </section>
 <section class="w capw">
   <div class="card"><h2 class="s" id="ytT" data-tg="yt">Chi phí lũy kế theo năm</h2><div class="scroll" style="max-height:620px"><table id="yt"></table></div>
-  <p class="note">Ô nền hồng: năm hòa vốn (năm đầu tiên tự triển khai rẻ hơn phương án thuê tương ứng; “đối tác hoàn vốn” theo giá đề xuất). Chữ đỏ: rẻ nhất trong năm.</p></div>
+  <p class="note">Ô nền hồng: năm hòa vốn (năm đầu tiên tự triển khai rẻ hơn phương án thuê tương ứng; “đối tác hoàn vốn” theo giá đề xuất). Chữ đỏ: rẻ nhất trong năm giữa tự triển khai và thuê. Bảng không gồm viba (xem nút Viba trên biểu đồ).</p></div>
 </section>
 
 <style>
@@ -284,11 +284,11 @@ const CU=[];
 const allR=()=>[KM,...RT,...NET,...CU];
 
 const QF=[
- ['gpCap','GP treo cáp','DOP/m · dùng khi chưa có giá quận',100],
- ['gpCot','GP trồng trụ mới','DOP/cột',10000],
+ ['gpCap','Phí giấy phép treo cáp','DOP/m · dùng khi chưa có giá quận',100],
+ ['gpCot','Phí giấy phép trồng cột mới','DOP/cột',10000],
  ['tlTM','Tỉ lệ cột trồng mới','mặc định cho 1 km chuẩn và tuyến chưa có KS',0.1],
  ['soi','Số sợi cần thuê','giá MRC là giá 4 sợi, tính theo tỉ lệ',4],
- ['thueCot','Thuê cột','USD/cột/tháng (× 12 ra năm)',2]];
+ ['thueCot','Phí thuê cột','USD/cột/tháng (× 12 ra năm)',2]];
 const PF=[['k','Hệ số hoàn vốn','0,85 → đối tác lãi 15%',1],['N','Số năm hoàn vốn','năm đề xuất',10]];
 const F=[
  ['Thuê sợi & tài chính',[
@@ -379,6 +379,7 @@ const S=[
 const on={self0:false,self:true,l10:true,l5:false,lp:false,vb:false};
 $('legend').innerHTML=S.map(s=>`<label><input type="checkbox" data-s="${s.id}" ${on[s.id]?'checked':''} style="accent-color:${s.c}"><i style="border-color:${s.c};border-top-style:${s.dash?(s.dash[0]==='2'?'dotted':'dashed'):'solid'}"></i><span data-n="${s.id}">${s.name}</span></label>`).join('')+'<span id="lgVb" hidden>'+[['500M','var(--g1)','dashed'],['1G','var(--green)','solid'],['2G','var(--g3)','dotted']].map(([k,c,st])=>`<label><input type="checkbox" data-v="${k}" ${k==='1G'?'checked':''} style="accent-color:${c}"><i style="border-color:${c};border-top-style:${st}"></i>Viba ${k}</label>`).join('')+'</span>';
 const onV={'500M':false,'1G':true,'2G':false};
+document.querySelector('[data-s=vb]').closest('label').hidden=true;
 document.querySelectorAll('[data-v]').forEach(c=>c.addEventListener('change',()=>{onV[c.dataset.v]=c.checked;draw2()}));
 document.querySelectorAll('[data-s]').forEach(c=>c.addEventListener('change',()=>{(mode==='km'?onK:on)[c.dataset.s]=c.checked;draw();draw2()}));
 
@@ -461,7 +462,7 @@ function head(){
  if(!isKm){
   $('gpCap').value=fx1(ga.avg);$('gpCot').value=String(P.gpCot);$('tlTM').value=String(Math.round(ga.tmAll/Math.max(ga.cotAll,1)*1000)/1000);
   $('a_gpCap').textContent=`Bình quân theo ${ga.n} quận của tuyến đã chọn (bảng phí 11/12)`+(ga.defKm>0.005?`; ${fmt(ga.defKm,2)} km chưa có giá quận, dùng mặc định ${fmt(P.gpCap)} DOP/m.`:'.');
-  $('a_gpCot').textContent=`Chưa có phí trồng trụ theo quận: dùng mặc định ${fmt(P.gpCot)} DOP/cột.`;
+  $('a_gpCot').textContent=`Chưa có phí giấy phép trồng cột theo quận: dùng mặc định ${fmt(P.gpCot)} DOP/cột.`;
   $('a_tlTM').textContent=`Theo KS thực tế: ${fmt(ga.tmAll)} cột trồng mới / ${fmt(ga.cotAll)} cột (${fmt(ga.tmAll/Math.max(ga.cotAll,1)*100,1)}%)`+(ga.noKS?`; ${ga.noKS} tuyến chưa có KS dùng mặc định ${fmt(P.tlTM*100)}%.`:'.');
  }else{for(const id of AUTO)$('a_'+id).textContent=''}
  $('scopeNote').innerHTML=sc;
@@ -483,11 +484,12 @@ function tables(){
  h+=`<tr><td>Vận hành khai thác</td><td class="n">${fmt(km,2)} km</td><td class="n">${fmt(P.vhkt)}</td><td class="n">${fmt(vh)}</td><td></td></tr></tbody>`;
  $('capex').innerHTML=h;$('capexNote').textContent=note;
  const Y=+$('yrs').value,f=M.f;
- let t='<thead><tr><th>Năm</th>'+S.map(s=>`<th>${s.name}</th>`).join('')+'</tr></thead><tbody>';
- for(let n=1;n<=Y;n++){const v=S.map(s=>f[s.id](n)),mn=Math.min(v[1],v[2],v[3],v[5]);
-  const tg=[[],[]],chk=(x,col,lab)=>{if(x!=null&&Math.ceil(x)===n)tg[col].push(lab)};
-  chk(M.x10b,0,'Hòa vốn HĐ 10 năm');chk(M.x5b,0,'Hòa vốn HĐ 5 năm');chk(M.x10,1,'Hòa vốn HĐ 10 năm');chk(M.x5,1,'Hòa vốn HĐ 5 năm');chk(M.xp,1,'Đối tác hoàn vốn');
-  t+=`<tr><td>${n}</td>${v.map((x,i)=>{const g=tg[i]||[];return`<td class="n${i>0&&i!==4&&x===mn?' lo':''}${g.length?' hv':''}">${fmt(x)}${g.map(z=>`<small>${z}</small>`).join('')}</td>`}).join('')}</tr>`}
+ const TC=['self','l10','self0','l5','lp'].map(id=>S.find(x=>x.id===id));
+ let t='<thead><tr><th>Năm</th>'+TC.map(s=>`<th>${s.name}</th>`).join('')+'</tr></thead><tbody>';
+ for(let n=1;n<=Y;n++){const v=TC.map(s=>f[s.id](n)),mn=Math.min(f.self(n),f.l10(n),f.l5(n));
+  const tg={},chk=(x,id,lab)=>{if(x!=null&&Math.ceil(x)===n)(tg[id]=tg[id]||[]).push(lab)};
+  chk(M.x10b,'self0','Hòa vốn HĐ 10 năm');chk(M.x5b,'self0','Hòa vốn HĐ 5 năm');chk(M.x10,'self','Hòa vốn HĐ 10 năm');chk(M.x5,'self','Hòa vốn HĐ 5 năm');chk(M.xp,'self','Đối tác hoàn vốn');
+  t+=`<tr><td>${n}</td>${TC.map((s,i)=>{const x=v[i],g=tg[s.id]||[];return`<td class="n${['self','l10','l5'].includes(s.id)&&x===mn?' lo':''}${g.length?' hv':''}">${fmt(x)}${g.map(z=>`<small>${z}</small>`).join('')}</td>`}).join('')}</tr>`}
  $('yt').innerHTML=t+'</tbody>';
 }
 
@@ -527,7 +529,7 @@ let geo2=null,mode='yr';const onK={self:true,self0:false,l10:false,l5:false};
 function setMode(m){mode=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
  $('yrBox').hidden=m!=='yr';$('lenBox').hidden=m!=='km';
  $('chT').textContent=m==='yr'?'Chi phí lũy kế theo năm':'Viba so với cáp theo chiều dài tuyến';
- document.querySelector('[data-s=vb]').closest('label').hidden=m==='km';document.querySelector('[data-s=lp]').closest('label').hidden=m==='km';$('lgVb').hidden=m!=='km';
+ document.querySelector('[data-s=vb]').closest('label').hidden=true;document.querySelector('[data-s=lp]').closest('label').hidden=m==='km';$('lgVb').hidden=m!=='km';
  const st=m==='km'?onK:on;document.querySelectorAll('[data-s]').forEach(c=>{if(c.dataset.s in st)c.checked=!!st[c.dataset.s]});
  if(m==='yr')draw();else draw2()}
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
